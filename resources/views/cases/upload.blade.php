@@ -1,6 +1,5 @@
-@extends('layouts.app')
+<x-app-layout>
 
-@section('content')
 <div class="max-w-2xl mx-auto py-12">
     <div id="dropzone" class="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center cursor-pointer hover:bg-gray-50">
         <p class="text-gray-600">Drag & drop a court case PDF here, or click to browse</p>
@@ -16,67 +15,52 @@
 </div>
 
 <script>
-    const dropzone = document.getElementById('dropzone');
-    const fileInput = document.getElementById('fileInput');
-    const progress = document.getElementById('progress');
-    const progressBar = document.getElementById('progressBar');
-    const statusText = document.getElementById('statusText');
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const progress = document.getElementById('progress');
+const progressBar = document.getElementById('progressBar');
+const statusText = document.getElementById('statusText');
 
-    dropzone.addEventListener('click', () => fileInput.click());
-    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('bg-gray-50'); });
-    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('bg-gray-50'));
-    dropzone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dropzone.classList.remove('bg-gray-50');
-        if (e.dataTransfer.files.length) uploadFile(e.dataTransfer.files[0]);
-    });
-    fileInput.addEventListener('change', (e) => {
-        if (e.target.files.length) uploadFile(e.target.files[0]);
-    });
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('bg-gray-50'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('bg-gray-50'));
+dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('bg-gray-50');
+    if (e.dataTransfer.files.length) uploadFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length) uploadFile(e.target.files[0]);
+});
 
-    function uploadFile(file) {
-        if (file.type !== 'application/pdf') {
-            alert('Please upload a PDF file.');
-            return;
-        }
-        if (file.size > 25 * 1024 * 1024) {
-            alert('File exceeds the 25MB limit.');
-            return;
-        }
-
-        const formData = new FormData();
-        formData.append('file', file);
-
-        progress.classList.remove('hidden');
-        statusText.textContent = 'Uploading...';
-
-        axios.post('{{ route('case-documents.store') }}', formData, {
-            onUploadProgress: (e) => {
-                progressBar.style.width = Math.round((e.loaded / e.total) * 100) + '%';
-            },
-        }).then((res) => {
-            statusText.textContent = 'Processing...';
-            pollStatus(res.data.uuid);
-        }).catch(() => {
-            statusText.textContent = 'Upload failed. Please try again.';
-        });
+function uploadFile(file) {
+    if (file.type !== 'application/pdf') {
+        alert('Please upload a PDF file.');
+        return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+        alert('File exceeds the 25MB limit.');
+        return;
     }
 
-    function pollStatus(uuid) {
-        const interval = setInterval(() => {
-            axios.get(`/case-documents/${uuid}/status`).then((res) => {
-                statusText.textContent = `Status: ${res.data.status}`;
+    const formData = new FormData();
+    formData.append('file', file);
 
-                if (res.data.status === 'ready_for_review') {
-                    clearInterval(interval);
-                    window.location = `/case-documents/${uuid}`;
-                }
-                if (res.data.status === 'failed') {
-                    clearInterval(interval);
-                    statusText.textContent = `Failed: ${res.data.status_message ?? 'unknown error'}`;
-                }
-            });
-        }, 2000);
-    }
-    </script>
-@endsection
+    progress.classList.remove('hidden');
+    statusText.textContent = 'Uploading...';
+
+    // No polling needed anymore — upload is synchronous, so we go
+    // straight to the data-entry screen once it's stored.
+    axios.post('{{ route('case-documents.store') }}', formData, {
+        onUploadProgress: (e) => {
+            progressBar.style.width = Math.round((e.loaded / e.total) * 100) + '%';
+        },
+    }).then((res) => {
+        statusText.textContent = 'Uploaded! Redirecting...';
+        window.location = `/case-documents/${res.data.uuid}`;
+    }).catch(() => {
+        statusText.textContent = 'Upload failed. Please try again.';
+    });
+}
+</script>
+</x-app-layout>

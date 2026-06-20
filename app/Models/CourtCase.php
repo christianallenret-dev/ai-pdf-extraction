@@ -15,8 +15,8 @@ class CourtCase extends Model
     protected $table = 'cases';
 
     protected $fillable = [
-        'case_document_id', 'case_extraction_id', 'case_number', 'case_type',
-        'court_branch', 'judge', 'plaintiff', 'defendant', 'filing_date',
+        'case_document_id', 'case_number', 'case_type', 'court_branch',
+        'judge', 'plaintiff', 'defendant', 'filing_date',
         'hearing_dates', 'case_summary', 'created_by',
     ];
 
@@ -28,11 +28,6 @@ class CourtCase extends Model
     public function document(): BelongsTo
     {
         return $this->belongsTo(CaseDocument::class, 'case_document_id');
-    }
-
-    public function extraction(): BelongsTo
-    {
-        return $this->belongsTo(CaseExtraction::class, 'case_extraction_id');
     }
 
     public function creator(): BelongsTo

@@ -3,14 +3,31 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreCaseDocumentRequest;
-use App\Jobs\ExtractCaseDataJob;
 use App\Models\CaseDocument;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class CaseDocumentController extends Controller
 {
+    /** The upload (drag-and-drop) page. */
+    public function create()
+    {
+        $this->authorize('create', CaseDocument::class);
+
+        return view('cases.upload');
+    }
+
+    /** List of uploaded documents — which still need manual entry vs. are completed. */
+    public function index()
+    {
+        $documents = CaseDocument::query()
+            ->with('courtCase')
+            ->latest()
+            ->paginate(15);
+
+        return view('cases.queue', ['documents' => $documents]);
+    }
+
     public function store(StoreCaseDocumentRequest $request)
     {
         $file = $request->file('file');
@@ -25,39 +42,28 @@ class CaseDocumentController extends Controller
             'storage_path' => $path,
             'mime_type' => $file->getMimeType(),
             'file_size' => $file->getSize(),
-            'status' => 'uploaded',
+            'status' => 'pending_entry',
             'uploaded_by' => $request->user()->id,
         ]);
 
-        ExtractCaseDataJob::dispatch($document);
-
+        // No queue/job needed — there's nothing async to wait on anymore.
         return response()->json([
             'uuid' => $document->uuid,
-            'status' => $document->status,
         ], 201);
     }
 
-    /** Polling endpoint the upload page hits every couple seconds. */
-    public function status(string $uuid)
-    {
-        $document = CaseDocument::where('uuid', $uuid)->firstOrFail();
-
-        return response()->json([
-            'status' => $document->status,
-            'status_message' => $document->status_message,
-        ]);
-    }
-
-    /** The review screen: PDF.js viewer + editable AI fields. */
+    /** Data-entry screen: PDF.js viewer + blank manual-entry form. */
     public function show(string $uuid)
     {
-        $document = CaseDocument::where('uuid', $uuid)->with('latestExtraction')->firstOrFail();
+        $document = CaseDocument::where('uuid', $uuid)->with('courtCase')->firstOrFail();
         $this->authorize('view', $document);
 
-        return view('cases.review', [
-            'document' => $document,
-            'extraction' => $document->latestExtraction,
-        ]);
+        // Already completed — send them to the case record instead of the entry form.
+        if ($document->courtCase) {
+            return redirect()->route('cases.show', $document->courtCase);
+        }
+
+        return view('cases.entry', ['document' => $document]);
     }
 
     /** Streams the PDF bytes to PDF.js — never expose a public storage path. */

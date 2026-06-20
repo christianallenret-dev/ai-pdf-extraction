@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class CaseDocument extends Model
@@ -14,27 +13,12 @@ class CaseDocument extends Model
 
     protected $fillable = [
         'uuid', 'original_name', 'storage_path', 'mime_type',
-        'file_size', 'page_count', 'is_scanned', 'status',
-        'status_message', 'uploaded_by',
+        'file_size', 'status', 'uploaded_by',
     ];
 
-    protected $casts = [
-        'is_scanned' => 'boolean',
-    ];
-
-    public function texts(): HasMany
+    public function courtCase(): HasOne
     {
-        return $this->hasMany(CaseDocumentText::class);
-    }
-
-    public function extractions(): HasMany
-    {
-        return $this->hasMany(CaseExtraction::class);
-    }
-
-    public function latestExtraction(): HasOne
-    {
-        return $this->hasOne(CaseExtraction::class)->latestOfMany();
+        return $this->hasOne(CourtCase::class);
     }
 
     public function uploadedBy(): BelongsTo

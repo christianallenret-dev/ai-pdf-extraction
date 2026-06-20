@@ -16,10 +16,7 @@ return new class extends Migration
             $table->string('storage_path', 500);
             $table->string('mime_type', 100);
             $table->unsignedBigInteger('file_size');
-            $table->unsignedInteger('page_count')->nullable();
-            $table->boolean('is_scanned')->default(false);
-            $table->string('status', 30)->default('uploaded');
-            $table->string('status_message')->nullable();
+            $table->string('status', 20)->default('pending_entry'); // pending_entry | completed
             $table->foreignId('uploaded_by')->nullable()->constrained('users');
             $table->timestamps();
 

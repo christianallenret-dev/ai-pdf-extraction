@@ -8,9 +8,9 @@ use App\Models\User;
 class CaseDocumentPolicy
 {
     /**
-     * NOTE: hasAnyRole() below assumes your existing app already has some
-     * role mechanism (e.g. spatie/laravel-permission). Swap these checks
-     * for whatever role/permission system your enterprise app already uses.
+     * NOTE: hasAnyRole() assumes your existing app already has some role
+     * mechanism (e.g. spatie/laravel-permission). Swap for whatever
+     * role/permission system your enterprise app already uses.
      */
     public function create(User $user): bool
     {
