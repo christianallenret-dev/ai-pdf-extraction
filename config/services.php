@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+    ],
+
+    'poppler' => [
+        'binary_path' => env('POPPLER_BINARY_PATH'), // e.g. C:\poppler\bin\pdftotext.exe
+    ],
+
 ];
